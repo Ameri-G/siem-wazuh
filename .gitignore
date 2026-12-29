@@ -1,0 +1,10 @@
+.DS_Store
+*.vmdk
+*.vmx
+*.ova
+*.iso
+.env
+*.pem
+*.key
+__pycache__/
+*.pyc

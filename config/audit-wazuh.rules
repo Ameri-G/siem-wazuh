@@ -1,0 +1,16 @@
+# À placer dans /etc/audit/rules.d/wazuh.rules sur la machine supervisée,
+# puis : sudo augenrules --load
+# Si un outil est un lien symbolique (voir : readlink -f /usr/bin/python3),
+# ajouter une ligne avec le chemin réel.
+
+# Exécution d'outils souvent utilisés après une intrusion
+-a always,exit -F arch=b64 -S execve -F path=/usr/bin/curl -k sensitive_cmd
+-a always,exit -F arch=b64 -S execve -F path=/usr/bin/wget -k sensitive_cmd
+-a always,exit -F arch=b64 -S execve -F path=/usr/bin/nc -k sensitive_cmd
+-a always,exit -F arch=b64 -S execve -F path=/usr/bin/netcat -k sensitive_cmd
+-a always,exit -F arch=b64 -S execve -F path=/usr/bin/python3 -k sensitive_cmd
+
+# Modification des fichiers de comptes et de privilèges
+-w /etc/passwd -p wa -k passwd_changes
+-w /etc/shadow -p wa -k shadow_changes
+-w /etc/sudoers -p wa -k sudoers_changes

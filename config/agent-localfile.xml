@@ -1,0 +1,11 @@
+<!-- À ajouter dans /var/ossec/etc/ossec.conf sur la machine supervisée,
+     juste avant la dernière balise </ossec_config>. -->
+<localfile>
+  <log_format>syslog</log_format>
+  <location>/var/log/auth.log</location>
+</localfile>
+
+<localfile>
+  <log_format>audit</log_format>
+  <location>/var/log/audit/audit.log</location>
+</localfile>

@@ -1,0 +1,2 @@
+Apr 30 09:16:38 client sudo:    alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/id
+Apr 30 09:16:40 client sudo:    alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/sbin/visudo -f /etc/sudoers

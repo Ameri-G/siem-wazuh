@@ -1,0 +1,100 @@
+<!--
+  Règles de détection personnalisées - Lab SIEM Wazuh 4.12
+  À placer dans /var/ossec/etc/rules/local_rules.xml sur le manager.
+  192.0.2.10 est une adresse d'exemple : la remplacer par le poste d'administration.
+-->
+<group name="local,">
+
+  <!-- UC1 : force brute SSH sur un compte existant (la règle native 5763 compte 8 échecs) -->
+  <rule id="100001" level="12">
+    <if_sid>5763</if_sid>
+    <description>UC1 - Brute force SSH detecte depuis $(srcip)</description>
+    <group>authentication_failed,recon,</group>
+    <mitre><id>T1110</id></mitre>
+  </rule>
+
+  <!-- UC2 : connexion SSH directe en root -->
+  <rule id="100002" level="14">
+    <if_sid>5715</if_sid>
+    <match>root</match>
+    <description>UC2 - Connexion SSH reussie en tant que root depuis $(srcip)</description>
+    <group>authentication_success,privilege_escalation,</group>
+    <mitre><id>T1078</id></mitre>
+  </rule>
+
+  <!-- UC3 : création d'un compte, technique classique de persistance -->
+  <rule id="100003" level="10">
+    <if_sid>5902</if_sid>
+    <description>UC3 - Nouvel utilisateur cree : $(dstuser) (persistance potentielle)</description>
+    <group>persistence,adduser,</group>
+    <mitre><id>T1136</id></mitre>
+  </rule>
+
+  <!-- UC4 : commande sudo qui touche au fichier sudoers -->
+  <rule id="100004" level="12">
+    <if_sid>5402</if_sid>
+    <match>sudoers</match>
+    <description>UC4 - Modification du fichier sudoers detectee</description>
+    <group>privilege_escalation,sudo,</group>
+    <mitre><id>T1548.003</id></mitre>
+  </rule>
+
+  <!-- UC5 : outils surveillés par auditd (curl, wget, nc, python3) -->
+  <rule id="100005" level="10">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">sensitive_cmd</field>
+    <field name="audit.type">SYSCALL</field>
+    <description>UC5 - Commande sensible detectee : $(audit.exe)</description>
+    <group>audit,suspicious_command,</group>
+    <mitre><id>T1059</id></mitre>
+  </rule>
+
+  <!-- CORREL1 : force brute puis connexion réussie depuis la même adresse -->
+  <rule id="100010" level="15" timeframe="120" frequency="2">
+    <if_matched_sid>5712</if_matched_sid>
+    <if_sid>5715</if_sid>
+    <same_source_ip />
+    <description>CORREL1 - Connexion SSH reussie apres brute force depuis $(srcip)</description>
+    <group>correlation,authentication_success,recon,</group>
+    <mitre><id>T1110</id><id>T1078</id></mitre>
+  </rule>
+
+  <!-- CORREL2 : connexion SSH puis commande sensible dans les 5 minutes -->
+  <rule id="100011" level="13" timeframe="300" frequency="2">
+    <if_matched_sid>5715</if_matched_sid>
+    <if_sid>100005</if_sid>
+    <description>CORREL2 - Commande sensible executee apres une connexion SSH</description>
+    <group>correlation,suspicious_command,lateral_movement,</group>
+    <mitre><id>T1059</id><id>T1078</id></mitre>
+  </rule>
+
+  <!-- AVANCE1 : commande sensible lancée en root par un utilisateur qui ne l'est pas.
+       ^0$ et non 0 : sans les ancres, "0" est aussi trouvé dans l'identifiant 1000. -->
+  <rule id="100020" level="12">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">sensitive_cmd</field>
+    <field name="audit.type">SYSCALL</field>
+    <field name="audit.euid">^0$</field>
+    <field name="audit.auid" negate="yes">^0$</field>
+    <description>AVANCE1 - Commande sensible executee avec privileges root par un utilisateur non-root</description>
+    <group>audit,suspicious_command,privilege_escalation,</group>
+    <mitre><id>T1059</id><id>T1548</id></mitre>
+  </rule>
+
+  <!-- AVANCE2 : rafale de commandes sensibles en moins d'une minute -->
+  <rule id="100021" level="14" timeframe="60" frequency="3">
+    <if_matched_sid>100005</if_matched_sid>
+    <description>AVANCE2 - Execution repetee de commandes sensibles : $(audit.exe)</description>
+    <group>audit,suspicious_command,recon,</group>
+    <mitre><id>T1059</id></mitre>
+  </rule>
+
+  <!-- Liste blanche : connexions SSH légitimes du poste d'administration -->
+  <rule id="100030" level="0">
+    <if_sid>100001,5710,5712</if_sid>
+    <srcip>192.0.2.10</srcip>
+    <description>WHITELIST - Activite SSH depuis le poste d'administration (legitime)</description>
+    <group>whitelist,</group>
+  </rule>
+
+</group>
